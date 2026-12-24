@@ -1,0 +1,52 @@
+{
+ "synth64/random/tombstone": {
+  "mean": 0.9999600000000001,
+  "min": 0.9998,
+  "max": 1.0
+ },
+ "synth64/random/avoid": {
+  "mean": 0.9999800000000001,
+  "min": 0.9999,
+  "max": 1.0
+ },
+ "synth64/random/reuse": {
+  "mean": 0.9986600000000001,
+  "min": 0.9974,
+  "max": 0.9995
+ },
+ "synth64/random/consolidate": {
+  "mean": 0.9611599999999999,
+  "min": 0.9487,
+  "max": 0.9698
+ },
+ "synth64/random/rebuild": {
+  "mean": 1.0,
+  "min": 1.0,
+  "max": 1.0
+ },
+ "synth64/window/tombstone": {
+  "mean": 0.88002,
+  "min": 0.706,
+  "max": 1.0
+ },
+ "synth64/window/avoid": {
+  "mean": 0.8849599999999999,
+  "min": 0.6743,
+  "max": 1.0
+ },
+ "synth64/window/reuse": {
+  "mean": 0.97184,
+  "min": 0.8856,
+  "max": 0.9998
+ },
+ "synth64/window/consolidate": {
+  "mean": 0.93108,
+  "min": 0.7043,
+  "max": 1.0
+ },
+ "synth64/window/rebuild": {
+  "mean": 0.9596399999999999,
+  "min": 0.9012,
+  "max": 0.9892
+ }
+}

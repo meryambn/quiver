@@ -1,0 +1,180 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\title{\textbf{Deletes Are Not Free:\\Maintaining HNSW Graph Indexes Under Continuous Churn}}
+\author{Meriem Benalia\\
+\small University of Science and Technology Houari Boumediene (USTHB), Algiers, Algeria}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Vector indexes behind retrieval-augmented generation and recommendation do not hold a fixed dataset: documents are edited, expire or must be erased, so the index sees a steady stream of deletions and insertions. HNSW, the most widely deployed graph index, supports insertion natively but has no deletion operation; systems fall back on tombstones, on recycling deleted slots, on periodic rebuilds, or on local graph repair. We compare these four strategies inside one C++ implementation, \texttt{quiver}, whose static performance matches faiss and hnswlib, and replace 200\% of a 100k-vector live window over 20 rounds of churn on GloVe-25, SIFT-128 and a drifting synthetic stream, with 5 seeds per setting. We measure throughput at matched recall relative to a fresh rebuild, because recall at a fixed search budget is misleading: tombstones \emph{raise} it while making queries slower. Under uniform deletions, tombstones keep 36--54\% of rebuild throughput at recall 0.90 and triple the memory; recycling slots keeps 40--64\% and leaves up to 111 points unreachable; batch repair keeps 67--96\% at the memory of a fresh index and costs the same per round as inserting into the bloated tombstone graph, 6--7 times less than a rebuild. Batch repair beats tombstones in every seed of every uniform-deletion setting. Under sliding-window deletions the damage depends on where the deleted points lie: on SIFT, tombstones fall to about 0.55 of rebuild throughput mid-run and recover once the window has moved away from the deleted region. Across all runs, the throughput loss tracks the fraction of live edges that point at tombstones (Spearman $\rho$ between $-0.46$ and $-0.75$). On strongly clustered data, local repair is not enough: it leaves 0.4\% of the points unreachable and caps recall at 0.96. Code, data scripts and raw results are public.
+\end{abstract}
+
+\section{Introduction}
+
+Approximate nearest-neighbour (ANN) search over embeddings is a core component of retrieval-augmented generation \citep{lewis2020rag}, recommendation and semantic search, and graph indexes are the dominant way to do it in memory. HNSW \citep{malkov2020hnsw} is the default in faiss \citep{douze2024faiss}, hnswlib \citep{hnswlib} and most vector databases \citep{wang2021milvus}. Benchmarks such as ANN-Benchmarks \citep{aumuller2020annbenchmarks} evaluate these indexes on a static dataset that is built once and queried many times.
+
+Production collections are not static. A knowledge base for retrieval changes as documents are edited or retired, a news or event index keeps a sliding window of recent items, and data-protection rules require that specific records be erased on request. HNSW has a natural insertion algorithm, but no deletion: removing a node from a proximity graph can disconnect its neighbours from each other and from the rest of the graph. Practical systems therefore use workarounds, each with a cost that is rarely measured: they keep deleted nodes as \emph{tombstones} that still route searches, \emph{reuse} the slots of deleted nodes for new points, \emph{rebuild} the index periodically, or \emph{repair} the neighbourhoods of deleted nodes in batches \citep{singh2021freshdiskann}.
+
+This paper measures these strategies under sustained churn with one question in mind: after the index has turned over its data several times, how much search throughput, memory and maintenance time does each strategy cost relative to building the index from scratch?
+
+\paragraph{Contributions.}
+\begin{enumerate}
+\item \texttt{quiver}, a C++20 HNSW library with four deletion policies in one code base, a C ABI and a Python binding. On static GloVe-25 it is faster than faiss and hnswlib at recall 0.95, on SIFT-128 it is within 5\% of both, and it builds faster (Section~\ref{sec:static}).
+\item A churn benchmark with uniform and sliding-window deletions, three datasets and five seeds, and a matched-recall metric (throughput relative to a fresh rebuild) that does not reward strategies for doing more work per query (Section~\ref{sec:setup}).
+\item Measurements showing that batch repair recovers most of the throughput lost to tombstones at no extra maintenance cost, that the popular ``do not link to tombstones'' refinement makes things worse, and that slot reuse leaves points unreachable (Section~\ref{sec:results}).
+\item A mechanism, the fraction of live edges that point at tombstones, which explains the throughput loss across datasets and deletion patterns, and a failure case on clustered data where local repair leaves points unreachable (Sections~\ref{sec:mechanism} and~\ref{sec:failure}).
+\end{enumerate}
+
+\section{Background and related work}
+
+\paragraph{HNSW.} HNSW \citep{malkov2020hnsw} organises points in a hierarchy of proximity graphs. Each point draws a maximum layer from a geometric distribution; a search descends greedily through the sparse upper layers and runs a best-first beam search of width \texttt{ef} in the bottom layer. Each point keeps at most $M$ neighbours per upper layer and $2M$ in layer 0, chosen by a heuristic that discards a candidate if it is closer to an already selected neighbour than to the point itself, a relative of the relative neighbourhood graph \citep{toussaint1980rng} that keeps the graph navigable \citep{fu2019nsg}.
+
+\paragraph{Deletion in graph indexes.} hnswlib offers \texttt{mark\_deleted}, which hides a point from results while it continues to route searches, and an option to overwrite deleted slots with new points. FreshDiskANN \citep{singh2021freshdiskann} handles deletions in the single-layer Vamana graph \citep{subramanya2019diskann} by batch consolidation: every live node that points at a deleted node chooses new neighbours from its own neighbours and those of the deleted node. \citet{xiao2024enhancing} report that repeated delete-and-insert cycles in HNSW leave points unreachable and propose a replacement scheme that relinks the neighbours of a deleted node. The streaming track of the NeurIPS'23 Big-ANN competition \citep{simhadri2024bigann23} evaluated indexes under insertions and deletions but reported a single recall figure under a time budget. We complement these works with a controlled comparison of the four common policies inside one implementation, a matched-recall metric, two deletion patterns and a diagnostic that explains the differences.
+
+\section{The quiver index}
+\label{sec:index}
+
+\texttt{quiver} is a header-only C++20 library (about 600 lines for the index) with AVX2/FMA distance kernels, a scalar fallback, and support for $L_2$, inner-product and cosine distance (vectors are normalised on insertion). Layer-0 neighbour lists are stored contiguously, one array of $2M+1$ integers per node; upper layers use per-node vectors. Insertion is thread-safe with per-node locks, as in hnswlib. All policies share the same insertion and search code, so differences between them come from deletion handling alone.
+
+\paragraph{Deletion policies.}
+\begin{itemize}
+\item \textbf{Tombstone.} A deleted node is flagged and excluded from results but stays in the graph, routes searches, and keeps its memory. New points can link to it.
+\item \textbf{Tombstone-avoid.} As Tombstone, but new points never select a tombstone as a neighbour; deleted nodes are skipped as candidates during neighbour selection at insertion time.
+\item \textbf{Slot reuse.} A new point overwrites the slot of a deleted node, inheriting its layer, and is linked by a normal insertion. Edges from other nodes into the slot are left in place: they now point at the new point, which may be far from the old one. This is hnswlib's \texttt{replace\_deleted} behaviour. The entry point is never recycled.
+\item \textbf{Batch repair.} Deletions are tombstones until the next call to \texttt{consolidate()}, which runs once per churn round. For every live node $v$ and every layer $l$ at which $v$ has a deleted neighbour, the candidate set is
+\[
+C(v,l) = \{u \in N_l(v) : u \text{ live}\} \;\cup\; \bigcup_{d \in N_l(v),\, d \text{ deleted}} \{u \in N_l(d) : u \text{ live},\, u \neq v\},
+\]
+from which the standard HNSW heuristic selects the new neighbour list. Repair runs in parallel over nodes. Deleted slots are then cleared and placed on a free list used by later insertions. If the entry point was deleted, the live node with the highest layer becomes the new entry point. This is the FreshDiskANN consolidation \citep{singh2021freshdiskann} applied to every HNSW layer.
+\item \textbf{Rebuild.} The index is rebuilt from the live set after every round. It serves as the reference for all relative measurements.
+\end{itemize}
+
+\paragraph{Diagnostics.} The index reports the number of live nodes that cannot be reached by following edges from the entry point at any layer (\emph{unreachable}), the fraction of live layer-0 edges that point at tombstones (\emph{dead-edge fraction}), \emph{self-recall} (the fraction of a sample of live points that a search for their own vector returns), and memory use.
+
+\section{Static performance}
+\label{sec:static}
+
+Before studying churn we check that \texttt{quiver} is a competitive HNSW implementation, so that its churn behaviour is representative. We build each index on the full GloVe-25 (1.18M vectors, cosine) and SIFT-128 (1M vectors, $L_2$) bases from ANN-Benchmarks with $M=16$, \texttt{ef\_construction}=200 and 4 build threads, and sweep \texttt{ef} from 10 to 512 on 1,000 test queries with a single search thread (best of 3 timings). faiss (\texttt{IndexHNSWFlat}) and hnswlib run with the same parameters on the same machine (a 4-vCPU GitHub Actions runner, Intel Xeon 6973P).
+
+\begin{table}[h]
+\centering
+\small
+\input{tables/static.tex}
+\caption{Static build time and single-thread throughput (queries/s) at recall@10 of 0.95 and 0.99, interpolated along the \texttt{ef} sweep.}
+\label{tab:static}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/static.pdf}
+\caption{Recall--throughput curves on the full static datasets.}
+\label{fig:static}
+\end{figure}
+
+Table~\ref{tab:static} and Figure~\ref{fig:static} show that \texttt{quiver} matches the two reference libraries. On GloVe-25 it is the fastest of the three at both recall levels (13.4k queries/s at recall 0.95 against 12.5k for faiss and 8.7k for hnswlib); on SIFT-128 the three are within 5\% of one another, with faiss slightly ahead. It also builds 8--25\% faster than both.
+
+\section{Churn benchmark}
+\label{sec:setup}
+
+\paragraph{Data.} For GloVe-25 and SIFT-128 we sample 330k vectors from the base set and order them by their projection on the first principal component, which gives a stream whose distribution drifts along one direction. \emph{Synth-64} is a synthetic stream of 330k 64-dimensional vectors from 300 Gaussian clusters whose means follow a random walk; points are emitted roughly cluster by cluster, so the stream drifts through space. Every 20th vector of each stream is held out as a query pool.
+
+\paragraph{Protocol.} The index starts with a live window of $W = 100{,}000$ vectors built single-threaded (so that all policies start from the same graph). Each of 20 rounds deletes $0.1W$ live vectors and inserts the next $0.1W$ vectors of the stream; after 20 rounds the window has been replaced twice over. In the \emph{random} regime the stream is shuffled and deletions are uniform over the live set, so there is no drift. In the \emph{window} regime the stream keeps its drift order and deletions are first-in first-out, a sliding window whose queries are drawn from the part of the query pool that lies within the current window. Before the first round and after each round we compute exact top-10 neighbours of 1,000 queries over the live set and sweep \texttt{ef} $\in \{10, \dots, 512\}$ (12 values), timing single-threaded search as the best of 3 repetitions. Maintenance time per round (deletions, repair or rebuild, and insertions) is measured with one thread. All policies of one dataset, regime and seed run in the same job on the same machine (4-vCPU runners, AMD EPYC 7763), with seeds 0--4; there are 30 jobs and 3,150 measured rounds in total. $M=16$ and \texttt{ef\_construction}=200 throughout.
+
+\paragraph{Metric.} For each round we interpolate log-throughput linearly in recall along the \texttt{ef} sweep to obtain queries/s at recall@10 of 0.90 and 0.95, and divide by the same quantity for the rebuilt index on the same live set, seed and machine. A value of 1 means ``as fast as a fresh index at the same accuracy''. We do not use recall at a fixed \texttt{ef} as the headline metric: a tombstone graph expands more nodes for the same \texttt{ef}, which raises recall and lowers speed, so it looks \emph{better} at fixed \texttt{ef} (Table~\ref{tab:final}, column R@10).
+
+\section{Results}
+\label{sec:results}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\input{tables/churn_final.tex}
+\caption{State after 20 churn rounds (mean over 5 seeds). QPS rel.: single-thread throughput at recall@10 of 0.90 ($\pm$ s.d. over seeds) and 0.95, relative to a rebuild of the same live set. R@10 (ef 64): recall at a fixed search budget. Slots: allocated graph slots per live point. Maint.: maintenance time per round, one thread. Unreach.: live points unreachable from the entry point (of 100k). Synth-64 with window churn is reported separately (Table~\ref{tab:ceiling}).}
+\label{tab:final}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/qps_rounds.pdf}
+\caption{Throughput at recall 0.90 relative to a rebuild, over churn rounds (mean over 5 seeds). Each round replaces 10\% of the live window. Synth-64 with window churn (bottom right) is dominated by a recall ceiling that also affects the rebuild, and its ratios are not meaningful (Section~\ref{sec:failure}).}
+\label{fig:rounds}
+\end{figure}
+
+\subsection{Uniform deletions}
+
+Table~\ref{tab:final} and the top row of Figure~\ref{fig:rounds} show the random regime. \textbf{Tombstones} degrade steadily: after the window has been replaced twice, a search at recall 0.90 runs at 0.41 (GloVe), 0.54 (SIFT) and 0.36 (Synth) of the speed of a fresh index, and the graph holds three slots per live point. Throughput is still falling at round 20, so the loss is not bounded. At the same time, recall at \texttt{ef}=64 is \emph{higher} than for the rebuilt index (0.990 against 0.980 on GloVe), because each query expands many dead nodes.
+
+\textbf{Tombstone-avoid} is worse than plain tombstones in every seed on every dataset (0.34, 0.46 and 0.34). Keeping new points away from tombstones does not help, because search still has to route through them: old live nodes keep their edges to dead nodes, and the new points are wired around the dead regions instead of into the graph. Avoidance also costs more maintenance (6.8 against 3.8\,s per round on SIFT), because insertions search a graph full of nodes they cannot use.
+
+\textbf{Slot reuse} keeps memory at one slot per point and does better than tombstones (0.60, 0.64, 0.40), but it corrupts the graph: edges that pointed at the deleted point now lead to an unrelated one. After 20 rounds 19 (GloVe), 111 (SIFT) and 81 (Synth) live points are unreachable from the entry point, and self-recall drops to 0.988 on SIFT and 0.940 on Synth, consistent with \citet{xiao2024enhancing}.
+
+\textbf{Batch repair} keeps 0.87 (GloVe), 0.96 (SIFT) and 0.67 (Synth) of rebuild throughput and beats tombstones and slot reuse in 5 of 5 seeds on every dataset (pairwise comparison at the final round). Its maintenance cost is the surprise: repair plus insertion takes 2.0\,s per round on GloVe and 3.4\,s on SIFT, the same as inserting into the tombstone graph (1.9 and 3.8\,s), because insertions into a clean graph are cheaper and pay for the repair. A rebuild costs 13.4 and 22.0\,s per round, 6--7 times more (Figure~\ref{fig:memory}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/memory_maint.pdf}
+\caption{Left: allocated graph slots per live point (tombstone curves overlap; slot reuse, repair and rebuild overlap at 1). Right: maintenance time per round on SIFT-128, one thread, log scale.}
+\label{fig:memory}
+\end{figure}
+
+\subsection{Sliding-window deletions}
+
+With first-in first-out deletions along a drift order, the deleted points are not spread through the graph but concentrated in the region the window is leaving. On GloVe the outcome is similar to the random regime but milder (tombstones 0.55, batch repair 0.87; repair wins in 5 of 5 seeds against tombstones). SIFT behaves differently (Figure~\ref{fig:rounds}, bottom centre): tombstones and tombstone-avoid fall to about 0.55 of rebuild throughput between rounds 7 and 11 and slot reuse to 0.57, while repair stays above 0.80; after round 15 all policies recover to within about 5\% of the rebuild. At the final round the policies cannot be told apart (repair beats tombstones in 2 of 5 seeds), although tombstones still use three times the memory. Section~\ref{sec:mechanism} explains the recovery.
+
+\section{Why tombstones slow searches down}
+\label{sec:mechanism}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.55\linewidth]{figures/mechanism.pdf}
+\caption{Throughput at recall 0.90 relative to a rebuild against the fraction of live layer-0 edges that point at tombstones, for every round of the tombstone and tombstone-avoid policies (both regimes; Synth-64 random only). $\rho$: Spearman rank correlation.}
+\label{fig:mechanism}
+\end{figure}
+
+A tombstone costs search time only when a query reaches it, which requires an edge from a live node. The fraction of live layer-0 edges that point at tombstones therefore measures how much of a query's work is wasted. In the random regime this fraction grows steadily, to 0.70 after 20 rounds on all three datasets. In the window regime it stays far lower: on SIFT it peaks at 0.16 around round 7 and falls to 0.01 at round 16, the round at which throughput recovers. By then the window has moved past the deleted points; new points are linked among themselves and the edges into the old region have been pruned away as their owners were deleted. Across all rounds of the tombstone policies, relative throughput decreases with the dead-edge fraction (Figure~\ref{fig:mechanism}; Spearman $\rho = -0.59$ on GloVe, $-0.46$ on SIFT, $-0.75$ on Synth, $n = 400$, 400 and 200 rounds). The remaining scatter reflects where the dead edges are relative to the queries, which a global fraction cannot capture.
+
+The diagnostic costs one pass over the layer-0 lists (and could be maintained incrementally), so an index could use it to decide when to run repair instead of repairing on a fixed schedule.
+
+\section{A failure case: clustered data}
+\label{sec:failure}
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\input{tables/ceiling.tex}
+\caption{Synth-64: recall@10 at the largest search budget (\texttt{ef}=512) after 20 rounds, mean [min, max] over seeds.}
+\label{tab:ceiling}
+\end{table}
+
+Synth-64 consists of 300 tight, well-separated clusters, a hard case for proximity graphs because few edges cross between clusters. In the random regime, batch repair leaves about 400 of 100k points (0.4\%) unreachable and caps recall at 0.961 even at \texttt{ef}=512 (Table~\ref{tab:ceiling}), while tombstones and the rebuild reach 1.000. Repair chooses candidates only from the two-hop neighbourhood of each node, and when the deleted node was one of the few bridges between two clusters, no candidate on the other side is available. The consequence shows in the throughput at recall 0.95, which falls to 0.45 of the rebuild.
+
+In the window regime, recall saturates below the matched-recall targets even for the rebuilt index (0.960 on average and as low as 0.90 for one seed), because the clusters entering the window can form components that the greedy construction does not connect. Throughput ratios at recall 0.90 are then dominated by which policy happens to reach the target at all, and we do not report them. A global repair step that reconnects unreachable components, such as the reconnection procedure of \citet{xiao2024enhancing}, or a periodic rebuild, is needed for such data.
+
+\section{Discussion and limitations}
+
+\paragraph{Practical advice.} Tombstones alone are not a steady state: under uniform deletions, throughput keeps falling and memory keeps growing. Do not exclude tombstones from new neighbour lists without repairing the old ones. Slot reuse saves memory but silently loses points, which matters when deletions are a legal requirement and the remaining points must stay findable. Batch repair once per 10\% of churn recovers most of the throughput at the cost of plain insertion and should be the default, combined with a reachability check (or a rare rebuild) for clustered data.
+
+\paragraph{Limitations.} The live window is 100k points, and the absolute maintenance times will change with scale, although the relative costs follow from the algorithm. We use $M=16$ and repair once per round of 10\% churn; other repair frequencies trade maintenance against throughput along a curve we did not trace. The measurements ran on shared cloud runners, where timings vary by a few percent between runs; we mitigate this by running every policy and its rebuild reference in the same job and by reporting results over 5 seeds. We study in-memory HNSW only; disk-based indexes \citep{subramanya2019diskann} and compressed representations \citep{jegou2011pq} face different trade-offs.
+
+\section{Conclusion}
+
+Sustained deletions are a first-class workload for vector indexes and should be benchmarked as such. In HNSW, tombstones cost up to two thirds of search throughput and three times the memory after the data has turned over twice, and the cost tracks the share of live edges that lead into dead nodes. A local repair adapted from FreshDiskANN recovers most of the loss for the price of an ordinary insertion, but cannot preserve connectivity on strongly clustered data. \texttt{quiver}, the benchmark and all raw results are available at \url{https://github.com/meryambn/quiver}.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\end{document}

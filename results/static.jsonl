@@ -1,0 +1,72 @@
+{"system":"quiver","dataset":"glove25","n":1183514,"M":16,"efc":200,"threads":4,"build_s":88.9704,"mem_mb":279.956,"ef":10,"recall":0.7123,"qps":51098}
+{"system":"quiver","dataset":"glove25","n":1183514,"M":16,"efc":200,"threads":4,"build_s":88.9704,"mem_mb":279.956,"ef":16,"recall":0.7946,"qps":40259.8}
+{"system":"quiver","dataset":"glove25","n":1183514,"M":16,"efc":200,"threads":4,"build_s":88.9704,"mem_mb":279.956,"ef":24,"recall":0.8593,"qps":29396.1}
+{"system":"quiver","dataset":"glove25","n":1183514,"M":16,"efc":200,"threads":4,"build_s":88.9704,"mem_mb":279.956,"ef":32,"recall":0.8948,"qps":23523}
+{"system":"quiver","dataset":"glove25","n":1183514,"M":16,"efc":200,"threads":4,"build_s":88.9704,"mem_mb":279.956,"ef":48,"recall":0.936,"qps":16541.8}
+{"system":"quiver","dataset":"glove25","n":1183514,"M":16,"efc":200,"threads":4,"build_s":88.9704,"mem_mb":279.956,"ef":64,"recall":0.9544,"qps":12483.5}
+{"system":"quiver","dataset":"glove25","n":1183514,"M":16,"efc":200,"threads":4,"build_s":88.9704,"mem_mb":279.956,"ef":96,"recall":0.9762,"qps":8619.75}
+{"system":"quiver","dataset":"glove25","n":1183514,"M":16,"efc":200,"threads":4,"build_s":88.9704,"mem_mb":279.956,"ef":128,"recall":0.986,"qps":6611.38}
+{"system":"quiver","dataset":"glove25","n":1183514,"M":16,"efc":200,"threads":4,"build_s":88.9704,"mem_mb":279.956,"ef":192,"recall":0.9929,"qps":4539.37}
+{"system":"quiver","dataset":"glove25","n":1183514,"M":16,"efc":200,"threads":4,"build_s":88.9704,"mem_mb":279.956,"ef":256,"recall":0.9968,"qps":3463.13}
+{"system":"quiver","dataset":"glove25","n":1183514,"M":16,"efc":200,"threads":4,"build_s":88.9704,"mem_mb":279.956,"ef":384,"recall":0.9985,"qps":2477.9}
+{"system":"quiver","dataset":"glove25","n":1183514,"M":16,"efc":200,"threads":4,"build_s":88.9704,"mem_mb":279.956,"ef":512,"recall":0.9995,"qps":1867.99}
+{"system": "faiss", "dataset": "glove25", "n": 1183514, "M": 16, "efc": 200, "threads": 4, "build_s": 118.990484711, "ef": 10, "recall": 0.7212000000000001, "qps": 52883.448897830676}
+{"system": "faiss", "dataset": "glove25", "n": 1183514, "M": 16, "efc": 200, "threads": 4, "build_s": 118.990484711, "ef": 16, "recall": 0.8091, "qps": 38181.930714421585}
+{"system": "faiss", "dataset": "glove25", "n": 1183514, "M": 16, "efc": 200, "threads": 4, "build_s": 118.990484711, "ef": 24, "recall": 0.8715, "qps": 26196.955258844384}
+{"system": "faiss", "dataset": "glove25", "n": 1183514, "M": 16, "efc": 200, "threads": 4, "build_s": 118.990484711, "ef": 32, "recall": 0.903, "qps": 18747.223184746737}
+{"system": "faiss", "dataset": "glove25", "n": 1183514, "M": 16, "efc": 200, "threads": 4, "build_s": 118.990484711, "ef": 48, "recall": 0.9424000000000001, "qps": 13836.91091739334}
+{"system": "faiss", "dataset": "glove25", "n": 1183514, "M": 16, "efc": 200, "threads": 4, "build_s": 118.990484711, "ef": 64, "recall": 0.9621000000000001, "qps": 10533.8816668133}
+{"system": "faiss", "dataset": "glove25", "n": 1183514, "M": 16, "efc": 200, "threads": 4, "build_s": 118.990484711, "ef": 96, "recall": 0.9817, "qps": 7021.26049614309}
+{"system": "faiss", "dataset": "glove25", "n": 1183514, "M": 16, "efc": 200, "threads": 4, "build_s": 118.990484711, "ef": 128, "recall": 0.9881, "qps": 5311.463192424817}
+{"system": "faiss", "dataset": "glove25", "n": 1183514, "M": 16, "efc": 200, "threads": 4, "build_s": 118.990484711, "ef": 192, "recall": 0.9945999999999999, "qps": 3451.7200359305534}
+{"system": "faiss", "dataset": "glove25", "n": 1183514, "M": 16, "efc": 200, "threads": 4, "build_s": 118.990484711, "ef": 256, "recall": 0.997, "qps": 2658.5248315737117}
+{"system": "faiss", "dataset": "glove25", "n": 1183514, "M": 16, "efc": 200, "threads": 4, "build_s": 118.990484711, "ef": 384, "recall": 0.9994000000000001, "qps": 1791.4124809105983}
+{"system": "faiss", "dataset": "glove25", "n": 1183514, "M": 16, "efc": 200, "threads": 4, "build_s": 118.990484711, "ef": 512, "recall": 0.9997, "qps": 1357.3188034708187}
+{"system": "hnswlib", "dataset": "glove25", "n": 1183514, "M": 16, "efc": 200, "threads": 4, "build_s": 116.87398870199996, "ef": 10, "recall": 0.7115999999999999, "qps": 40054.93775043219}
+{"system": "hnswlib", "dataset": "glove25", "n": 1183514, "M": 16, "efc": 200, "threads": 4, "build_s": 116.87398870199996, "ef": 16, "recall": 0.7987000000000001, "qps": 29075.071952094768}
+{"system": "hnswlib", "dataset": "glove25", "n": 1183514, "M": 16, "efc": 200, "threads": 4, "build_s": 116.87398870199996, "ef": 24, "recall": 0.8580000000000001, "qps": 21432.5981544835}
+{"system": "hnswlib", "dataset": "glove25", "n": 1183514, "M": 16, "efc": 200, "threads": 4, "build_s": 116.87398870199996, "ef": 32, "recall": 0.8937, "qps": 17191.56497239851}
+{"system": "hnswlib", "dataset": "glove25", "n": 1183514, "M": 16, "efc": 200, "threads": 4, "build_s": 116.87398870199996, "ef": 48, "recall": 0.9334000000000001, "qps": 11810.827859897554}
+{"system": "hnswlib", "dataset": "glove25", "n": 1183514, "M": 16, "efc": 200, "threads": 4, "build_s": 116.87398870199996, "ef": 64, "recall": 0.9531000000000001, "qps": 8170.384946217828}
+{"system": "hnswlib", "dataset": "glove25", "n": 1183514, "M": 16, "efc": 200, "threads": 4, "build_s": 116.87398870199996, "ef": 96, "recall": 0.9759000000000001, "qps": 6785.406807428759}
+{"system": "hnswlib", "dataset": "glove25", "n": 1183514, "M": 16, "efc": 200, "threads": 4, "build_s": 116.87398870199996, "ef": 128, "recall": 0.9859, "qps": 5090.36489573299}
+{"system": "hnswlib", "dataset": "glove25", "n": 1183514, "M": 16, "efc": 200, "threads": 4, "build_s": 116.87398870199996, "ef": 192, "recall": 0.9927, "qps": 3564.380009959075}
+{"system": "hnswlib", "dataset": "glove25", "n": 1183514, "M": 16, "efc": 200, "threads": 4, "build_s": 116.87398870199996, "ef": 256, "recall": 0.9966, "qps": 2831.855054965278}
+{"system": "hnswlib", "dataset": "glove25", "n": 1183514, "M": 16, "efc": 200, "threads": 4, "build_s": 116.87398870199996, "ef": 384, "recall": 0.9984, "qps": 2010.4281187983158}
+{"system": "hnswlib", "dataset": "glove25", "n": 1183514, "M": 16, "efc": 200, "threads": 4, "build_s": 116.87398870199996, "ef": 512, "recall": 0.9995, "qps": 1547.3567400729548}
+{"system":"quiver","dataset":"sift128","n":1000000,"M":16,"efc":200,"threads":4,"build_s":121.852,"mem_mb":648.543,"ef":10,"recall":0.6839,"qps":28510.1}
+{"system":"quiver","dataset":"sift128","n":1000000,"M":16,"efc":200,"threads":4,"build_s":121.852,"mem_mb":648.543,"ef":16,"recall":0.7781,"qps":20777.2}
+{"system":"quiver","dataset":"sift128","n":1000000,"M":16,"efc":200,"threads":4,"build_s":121.852,"mem_mb":648.543,"ef":24,"recall":0.8529,"qps":15340.2}
+{"system":"quiver","dataset":"sift128","n":1000000,"M":16,"efc":200,"threads":4,"build_s":121.852,"mem_mb":648.543,"ef":32,"recall":0.8938,"qps":12318.7}
+{"system":"quiver","dataset":"sift128","n":1000000,"M":16,"efc":200,"threads":4,"build_s":121.852,"mem_mb":648.543,"ef":48,"recall":0.938,"qps":8968.88}
+{"system":"quiver","dataset":"sift128","n":1000000,"M":16,"efc":200,"threads":4,"build_s":121.852,"mem_mb":648.543,"ef":64,"recall":0.9592,"qps":7262.78}
+{"system":"quiver","dataset":"sift128","n":1000000,"M":16,"efc":200,"threads":4,"build_s":121.852,"mem_mb":648.543,"ef":96,"recall":0.978,"qps":4981.98}
+{"system":"quiver","dataset":"sift128","n":1000000,"M":16,"efc":200,"threads":4,"build_s":121.852,"mem_mb":648.543,"ef":128,"recall":0.9883,"qps":3914.51}
+{"system":"quiver","dataset":"sift128","n":1000000,"M":16,"efc":200,"threads":4,"build_s":121.852,"mem_mb":648.543,"ef":192,"recall":0.9952,"qps":2720.71}
+{"system":"quiver","dataset":"sift128","n":1000000,"M":16,"efc":200,"threads":4,"build_s":121.852,"mem_mb":648.543,"ef":256,"recall":0.9978,"qps":2144.56}
+{"system":"quiver","dataset":"sift128","n":1000000,"M":16,"efc":200,"threads":4,"build_s":121.852,"mem_mb":648.543,"ef":384,"recall":0.9989,"qps":1490.45}
+{"system":"quiver","dataset":"sift128","n":1000000,"M":16,"efc":200,"threads":4,"build_s":121.852,"mem_mb":648.543,"ef":512,"recall":0.9994,"qps":1173.33}
+{"system": "faiss", "dataset": "sift128", "n": 1000000, "M": 16, "efc": 200, "threads": 4, "build_s": 146.91825071300002, "ef": 10, "recall": 0.7007000000000001, "qps": 30458.851325417683}
+{"system": "faiss", "dataset": "sift128", "n": 1000000, "M": 16, "efc": 200, "threads": 4, "build_s": 146.91825071300002, "ef": 16, "recall": 0.793, "qps": 22343.16478018913}
+{"system": "faiss", "dataset": "sift128", "n": 1000000, "M": 16, "efc": 200, "threads": 4, "build_s": 146.91825071300002, "ef": 24, "recall": 0.8597, "qps": 16001.492875296393}
+{"system": "faiss", "dataset": "sift128", "n": 1000000, "M": 16, "efc": 200, "threads": 4, "build_s": 146.91825071300002, "ef": 32, "recall": 0.9012, "qps": 12360.345095899338}
+{"system": "faiss", "dataset": "sift128", "n": 1000000, "M": 16, "efc": 200, "threads": 4, "build_s": 146.91825071300002, "ef": 48, "recall": 0.9430000000000001, "qps": 8982.769610649231}
+{"system": "faiss", "dataset": "sift128", "n": 1000000, "M": 16, "efc": 200, "threads": 4, "build_s": 146.91825071300002, "ef": 64, "recall": 0.9642000000000001, "qps": 7091.792538716835}
+{"system": "faiss", "dataset": "sift128", "n": 1000000, "M": 16, "efc": 200, "threads": 4, "build_s": 146.91825071300002, "ef": 96, "recall": 0.9825, "qps": 4903.734469877976}
+{"system": "faiss", "dataset": "sift128", "n": 1000000, "M": 16, "efc": 200, "threads": 4, "build_s": 146.91825071300002, "ef": 128, "recall": 0.9912000000000001, "qps": 3760.513955157734}
+{"system": "faiss", "dataset": "sift128", "n": 1000000, "M": 16, "efc": 200, "threads": 4, "build_s": 146.91825071300002, "ef": 192, "recall": 0.9957, "qps": 2496.6144223218275}
+{"system": "faiss", "dataset": "sift128", "n": 1000000, "M": 16, "efc": 200, "threads": 4, "build_s": 146.91825071300002, "ef": 256, "recall": 0.9980999999999999, "qps": 1880.8946627437053}
+{"system": "faiss", "dataset": "sift128", "n": 1000000, "M": 16, "efc": 200, "threads": 4, "build_s": 146.91825071300002, "ef": 384, "recall": 0.9995999999999999, "qps": 1299.1467643163344}
+{"system": "faiss", "dataset": "sift128", "n": 1000000, "M": 16, "efc": 200, "threads": 4, "build_s": 146.91825071300002, "ef": 512, "recall": 0.9997, "qps": 994.274726504498}
+{"system": "hnswlib", "dataset": "sift128", "n": 1000000, "M": 16, "efc": 200, "threads": 4, "build_s": 131.803248457, "ef": 10, "recall": 0.688, "qps": 27480.553455087735}
+{"system": "hnswlib", "dataset": "sift128", "n": 1000000, "M": 16, "efc": 200, "threads": 4, "build_s": 131.803248457, "ef": 16, "recall": 0.7829, "qps": 20930.447995759183}
+{"system": "hnswlib", "dataset": "sift128", "n": 1000000, "M": 16, "efc": 200, "threads": 4, "build_s": 131.803248457, "ef": 24, "recall": 0.8495000000000001, "qps": 15597.742457628663}
+{"system": "hnswlib", "dataset": "sift128", "n": 1000000, "M": 16, "efc": 200, "threads": 4, "build_s": 131.803248457, "ef": 32, "recall": 0.8924000000000001, "qps": 12641.101875286684}
+{"system": "hnswlib", "dataset": "sift128", "n": 1000000, "M": 16, "efc": 200, "threads": 4, "build_s": 131.803248457, "ef": 48, "recall": 0.9372999999999999, "qps": 9192.378407869184}
+{"system": "hnswlib", "dataset": "sift128", "n": 1000000, "M": 16, "efc": 200, "threads": 4, "build_s": 131.803248457, "ef": 64, "recall": 0.9594000000000001, "qps": 7290.446769878512}
+{"system": "hnswlib", "dataset": "sift128", "n": 1000000, "M": 16, "efc": 200, "threads": 4, "build_s": 131.803248457, "ef": 96, "recall": 0.9789000000000001, "qps": 5099.825358521228}
+{"system": "hnswlib", "dataset": "sift128", "n": 1000000, "M": 16, "efc": 200, "threads": 4, "build_s": 131.803248457, "ef": 128, "recall": 0.9883000000000001, "qps": 3951.5570090889682}
+{"system": "hnswlib", "dataset": "sift128", "n": 1000000, "M": 16, "efc": 200, "threads": 4, "build_s": 131.803248457, "ef": 192, "recall": 0.9946, "qps": 2884.2071777814704}
+{"system": "hnswlib", "dataset": "sift128", "n": 1000000, "M": 16, "efc": 200, "threads": 4, "build_s": 131.803248457, "ef": 256, "recall": 0.9977, "qps": 2253.1830096753215}
+{"system": "hnswlib", "dataset": "sift128", "n": 1000000, "M": 16, "efc": 200, "threads": 4, "build_s": 131.803248457, "ef": 384, "recall": 0.9987999999999999, "qps": 1566.1224363009399}
+{"system": "hnswlib", "dataset": "sift128", "n": 1000000, "M": 16, "efc": 200, "threads": 4, "build_s": 131.803248457, "ef": 512, "recall": 0.9993, "qps": 1224.1878492358712}

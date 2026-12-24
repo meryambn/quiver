@@ -57,8 +57,16 @@ class Index:
     >>> labels, dists = idx.search(np.random.rand(2, 8).astype("float32"), k=3)
     """
 
-    def __init__(self, dim: int, capacity: int, metric: str = "l2", M: int = 16, ef_construction: int = 200,
-                 seed: int = 42, policy: str = "tombstone") -> None:
+    def __init__(
+        self,
+        dim: int,
+        capacity: int,
+        metric: str = "l2",
+        M: int = 16,
+        ef_construction: int = 200,
+        seed: int = 42,
+        policy: str = "tombstone",
+    ) -> None:
         self.dim = dim
         h = _lib.quiver_create(dim, capacity, METRICS[metric], M, ef_construction, seed, POLICIES[policy])
         if not h:
@@ -82,8 +90,7 @@ class Index:
         labels = np.ascontiguousarray(labels, dtype=np.uint64)
         if len(labels) != len(x):
             raise ValueError("labels and vectors differ in length")
-        _check(_lib.quiver_add(self._h, x.ctypes.data_as(_f), labels.ctypes.data_as(ctypes.POINTER(_u64)),
-                               len(x), threads))
+        _check(_lib.quiver_add(self._h, x.ctypes.data_as(_f), labels.ctypes.data_as(ctypes.POINTER(_u64)), len(x), threads))
         self._next_label = max(self._next_label, int(labels.max()) + 1 if len(labels) else 0)
         return labels
 
@@ -92,8 +99,18 @@ class Index:
         q = np.ascontiguousarray(q, dtype=np.float32).reshape(-1, self.dim)
         labels = np.empty((len(q), k), dtype=np.uint64)
         dists = np.empty((len(q), k), dtype=np.float32)
-        _check(_lib.quiver_search(self._h, q.ctypes.data_as(_f), len(q), k, ef,
-                                  labels.ctypes.data_as(ctypes.POINTER(_u64)), dists.ctypes.data_as(_f), threads))
+        _check(
+            _lib.quiver_search(
+                self._h,
+                q.ctypes.data_as(_f),
+                len(q),
+                k,
+                ef,
+                labels.ctypes.data_as(ctypes.POINTER(_u64)),
+                dists.ctypes.data_as(_f),
+                threads,
+            )
+        )
         return labels, dists
 
     def delete(self, label: int) -> bool:
@@ -107,6 +124,10 @@ class Index:
 
     @property
     def stats(self) -> dict[str, int]:
-        return {"live": _lib.quiver_size(self._h), "slots": _lib.quiver_slots_used(self._h),
-                "tombstones": _lib.quiver_tombstones(self._h), "capacity": _lib.quiver_capacity(self._h),
-                "memory_bytes": _lib.quiver_memory_bytes(self._h)}
+        return {
+            "live": _lib.quiver_size(self._h),
+            "slots": _lib.quiver_slots_used(self._h),
+            "tombstones": _lib.quiver_tombstones(self._h),
+            "capacity": _lib.quiver_capacity(self._h),
+            "memory_bytes": _lib.quiver_memory_bytes(self._h),
+        }

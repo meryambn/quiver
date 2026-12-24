@@ -91,8 +91,20 @@ def main() -> None:
         for ef in EFS:
             el, found = timed(lambda ef=ef: run(ef))
             r = recall(np.asarray(found), gt)
-            rows.append({"system": system, "dataset": a.dataset, "n": len(base), "M": a.M, "efc": a.efc,
-                         "threads": a.threads, "build_s": build, "ef": ef, "recall": r, "qps": len(q) / el})
+            rows.append(
+                {
+                    "system": system,
+                    "dataset": a.dataset,
+                    "n": len(base),
+                    "M": a.M,
+                    "efc": a.efc,
+                    "threads": a.threads,
+                    "build_s": build,
+                    "ef": ef,
+                    "recall": r,
+                    "qps": len(q) / el,
+                }
+            )
             print(f"  ef {ef} recall {r:.4f} qps {len(q) / el:.0f}")
     with open(a.out, "a") as f:
         for r in rows:

@@ -15,7 +15,7 @@ target-version = "py310"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
-ignore = ["E731", "B905"]
+ignore = ["E731", "B905", "E501"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["prep_data", "quiver"]

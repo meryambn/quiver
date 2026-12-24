@@ -1,0 +1,146 @@
+[
+ {
+  "dataset": "glove25",
+  "regime": "random",
+  "a": "consolidate",
+  "b": "tombstone",
+  "wins": 5,
+  "n": 5
+ },
+ {
+  "dataset": "glove25",
+  "regime": "random",
+  "a": "consolidate",
+  "b": "reuse",
+  "wins": 5,
+  "n": 5
+ },
+ {
+  "dataset": "glove25",
+  "regime": "random",
+  "a": "avoid",
+  "b": "tombstone",
+  "wins": 0,
+  "n": 5
+ },
+ {
+  "dataset": "glove25",
+  "regime": "window",
+  "a": "consolidate",
+  "b": "tombstone",
+  "wins": 5,
+  "n": 5
+ },
+ {
+  "dataset": "glove25",
+  "regime": "window",
+  "a": "consolidate",
+  "b": "reuse",
+  "wins": 4,
+  "n": 5
+ },
+ {
+  "dataset": "glove25",
+  "regime": "window",
+  "a": "avoid",
+  "b": "tombstone",
+  "wins": 3,
+  "n": 5
+ },
+ {
+  "dataset": "sift128",
+  "regime": "random",
+  "a": "consolidate",
+  "b": "tombstone",
+  "wins": 5,
+  "n": 5
+ },
+ {
+  "dataset": "sift128",
+  "regime": "random",
+  "a": "consolidate",
+  "b": "reuse",
+  "wins": 5,
+  "n": 5
+ },
+ {
+  "dataset": "sift128",
+  "regime": "random",
+  "a": "avoid",
+  "b": "tombstone",
+  "wins": 0,
+  "n": 5
+ },
+ {
+  "dataset": "sift128",
+  "regime": "window",
+  "a": "consolidate",
+  "b": "tombstone",
+  "wins": 2,
+  "n": 5
+ },
+ {
+  "dataset": "sift128",
+  "regime": "window",
+  "a": "consolidate",
+  "b": "reuse",
+  "wins": 3,
+  "n": 5
+ },
+ {
+  "dataset": "sift128",
+  "regime": "window",
+  "a": "avoid",
+  "b": "tombstone",
+  "wins": 2,
+  "n": 5
+ },
+ {
+  "dataset": "synth64",
+  "regime": "random",
+  "a": "consolidate",
+  "b": "tombstone",
+  "wins": 5,
+  "n": 5
+ },
+ {
+  "dataset": "synth64",
+  "regime": "random",
+  "a": "consolidate",
+  "b": "reuse",
+  "wins": 5,
+  "n": 5
+ },
+ {
+  "dataset": "synth64",
+  "regime": "random",
+  "a": "avoid",
+  "b": "tombstone",
+  "wins": 0,
+  "n": 5
+ },
+ {
+  "dataset": "synth64",
+  "regime": "window",
+  "a": "consolidate",
+  "b": "tombstone",
+  "wins": 2,
+  "n": 3
+ },
+ {
+  "dataset": "synth64",
+  "regime": "window",
+  "a": "consolidate",
+  "b": "reuse",
+  "wins": 1,
+  "n": 3
+ },
+ {
+  "dataset": "synth64",
+  "regime": "window",
+  "a": "avoid",
+  "b": "tombstone",
+  "wins": 0,
+  "n": 2
+ }
+]
