@@ -102,7 +102,7 @@ Table~\ref{tab:static} and Figure~\ref{fig:static} show that \texttt{quiver} mat
 \footnotesize
 \setlength{\tabcolsep}{4pt}
 \input{tables/churn_final.tex}
-\caption{State after 20 churn rounds (mean over 5 seeds). QPS rel.: single-thread throughput at recall@10 of 0.90 ($\pm$ s.d. over seeds) and 0.95, relative to a rebuild of the same live set. R@10 (ef 64): recall at a fixed search budget. Slots: allocated graph slots per live point. Maint.: maintenance time per round, one thread. Unreach.: live points unreachable from the entry point (of 100k). Synth-64 with window churn is reported separately (Table~\ref{tab:ceiling}).}
+\caption{State after 20 churn rounds (mean over 5 seeds). QPS rel.: single-thread throughput at recall@10 of 0.90 ($\pm$ s.d. over seeds) and 0.95, relative to a rebuild of the same live set. R@10 (ef 64): recall at a fixed search budget. Slots: allocated graph slots per live point. Maint.: maintenance time per round, one thread. Unreach.: live points unreachable from the entry point (of 100k). $^*$: not every seed reaches recall 0.95; the mean is over those that do. Synth-64 with window churn is reported separately (Table~\ref{tab:ceiling}).}
 \label{tab:final}
 \end{table}
 
@@ -115,9 +115,9 @@ Table~\ref{tab:static} and Figure~\ref{fig:static} show that \texttt{quiver} mat
 
 \subsection{Uniform deletions}
 
-Table~\ref{tab:final} and the top row of Figure~\ref{fig:rounds} show the random regime. \textbf{Tombstones} degrade steadily: after the window has been replaced twice, a search at recall 0.90 runs at 0.41 (GloVe), 0.54 (SIFT) and 0.36 (Synth) of the speed of a fresh index, and the graph holds three slots per live point. Throughput is still falling at round 20, so the loss is not bounded. At the same time, recall at \texttt{ef}=64 is \emph{higher} than for the rebuilt index (0.990 against 0.980 on GloVe), because each query expands many dead nodes.
+Table~\ref{tab:final} and the top row of Figure~\ref{fig:rounds} show the random regime. \textbf{Tombstones} degrade steadily: after the window has been replaced twice, a search at recall 0.90 runs at 0.41 (GloVe), 0.54 (SIFT) and 0.36 (Synth) of the speed of a fresh index, and the graph holds three slots per live point. Throughput is still falling at round 20, with no sign of levelling off. At the same time, recall at \texttt{ef}=64 is \emph{higher} than for the rebuilt index (0.990 against 0.980 on GloVe), because each query expands many dead nodes.
 
-\textbf{Tombstone-avoid} is worse than plain tombstones in every seed on every dataset (0.34, 0.46 and 0.34). Keeping new points away from tombstones does not help, because search still has to route through them: old live nodes keep their edges to dead nodes, and the new points are wired around the dead regions instead of into the graph. Avoidance also costs more maintenance (6.8 against 3.8\,s per round on SIFT), because insertions search a graph full of nodes they cannot use.
+\textbf{Tombstone-avoid} is worse than plain tombstones in every seed on every dataset (0.34, 0.46 and 0.34). Keeping new points away from tombstones does not help, because search still has to route through them: old live nodes keep their edges to dead nodes. Our explanation is that the new points are then wired around the dead regions instead of into them, so the paths that searches take through those regions are not improved. Avoidance also costs more maintenance (6.8 against 3.8\,s per round on SIFT), because insertions search a graph full of nodes they cannot use.
 
 \textbf{Slot reuse} keeps memory at one slot per point and does better than tombstones (0.60, 0.64, 0.40), but it corrupts the graph: edges that pointed at the deleted point now lead to an unrelated one. After 20 rounds 19 (GloVe), 111 (SIFT) and 81 (Synth) live points are unreachable from the entry point, and self-recall drops to 0.988 on SIFT and 0.940 on Synth, consistent with \citet{xiao2024enhancing}.
 
