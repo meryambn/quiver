@@ -261,7 +261,8 @@ class HnswIndex {
   }
 
   // ------------------------------------------------------------------ diagnostics
-  /// Live points not reachable from the entry point along level-0 edges (tombstones may relay).
+  /// Live points not reachable from the entry point along graph edges of any layer (tombstones may
+  /// relay). A search can enter level 0 wherever the upper layers lead, so all layers count.
   std::size_t unreachable_live() const {
     if (entry_ == kNone) return 0;
     std::vector<uint8_t> seen(high_water_, 0);
@@ -270,12 +271,14 @@ class HnswIndex {
     while (!stack.empty()) {
       uint32_t c = stack.back();
       stack.pop_back();
-      const uint32_t* ln = links0(c);
-      for (uint32_t j = 1; j <= ln[0]; ++j)
-        if (!seen[ln[j]]) {
-          seen[ln[j]] = 1;
-          stack.push_back(ln[j]);
-        }
+      for (int l = 0; l <= level_[c]; ++l) {
+        const uint32_t* ln = links(c, l);
+        for (uint32_t j = 1; j <= ln[0]; ++j)
+          if (!seen[ln[j]]) {
+            seen[ln[j]] = 1;
+            stack.push_back(ln[j]);
+          }
+      }
     }
     std::size_t miss = 0;
     for (std::size_t p = 0; p < high_water_; ++p)

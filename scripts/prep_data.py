@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -47,13 +48,39 @@ def drift_order(x: np.ndarray, seed: int) -> np.ndarray:
     return np.argsort(key, kind="stable")
 
 
-def ann_dataset(name: str, raw_dir: Path) -> tuple[np.ndarray, np.ndarray]:
-    import h5py
+HF_MIRROR = "https://huggingface.co/datasets/open-vdb/{}/resolve/main/{}/{}-00001-of-00001.parquet"
 
+
+def _mirror(name: str, raw_dir: Path) -> tuple[np.ndarray, np.ndarray]:
+    """Same vectors from the open-vdb Hugging Face mirror (Parquet: idx, emb), in original row order."""
+    import pandas as pd
+
+    out = []
+    for split in ("train", "test"):
+        path = raw_dir / f"{name}-{split}.parquet"
+        if not path.exists():
+            urllib.request.urlretrieve(HF_MIRROR.format(name, split, split), path)
+        df = pd.read_parquet(path).sort_values("idx")
+        out.append(np.stack(df["emb"].to_numpy()).astype(np.float32))
+    return out[0], out[1]
+
+
+def ann_dataset(name: str, raw_dir: Path) -> tuple[np.ndarray, np.ndarray]:
+    """ann-benchmarks HDF5; some networks (e.g. CI runners) get HTTP 403, so fall back to a mirror."""
     path = raw_dir / f"{name}.hdf5"
     if not path.exists():
         print(f"downloading {name} ...")
-        urllib.request.urlretrieve(ANN.format(name), path)
+        req = urllib.request.Request(ANN.format(name), headers={"User-Agent": "Mozilla/5.0"})
+        try:
+            with urllib.request.urlopen(req) as r, open(path, "wb") as f:
+                while chunk := r.read(1 << 20):
+                    f.write(chunk)
+        except urllib.error.URLError as e:
+            print(f"ann-benchmarks unavailable ({e}); using the Hugging Face mirror")
+            path.unlink(missing_ok=True)
+            return _mirror(name, raw_dir)
+    import h5py
+
     with h5py.File(path, "r") as f:
         return np.asarray(f["train"], dtype=np.float32), np.asarray(f["test"], dtype=np.float32)
 

@@ -67,11 +67,12 @@ int main(int argc, char** argv) try {
   const int efc = static_cast<int>(a.num("efc", 200));
   const uint64_t seed = static_cast<uint64_t>(a.num("seed", 0));
   const std::size_t nq = static_cast<std::size_t>(a.num("nq", 1000));
-  const int threads = static_cast<int>(a.num("threads", 8));             // initial build + ground truth
+  const int threads = static_cast<int>(a.num("threads", 8));             // ground truth
+  const int build_threads = static_cast<int>(a.num("build-threads", 1));  // 1 = deterministic initial graph
   const int maint_threads = static_cast<int>(a.num("maint-threads", 1));  // timed maintenance
   const std::size_t qstride = static_cast<std::size_t>(a.num("qstride", 20));
   const std::string out_path = a.get("out", "churn.jsonl");
-  const std::vector<std::size_t> efs = {10, 16, 24, 32, 48, 64, 96, 128, 192, 256};
+  const std::vector<std::size_t> efs = {10, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512};
   const int reps = static_cast<int>(a.num("reps", 3));  // QPS = best of reps timings
   const std::size_t K = 10;
 
@@ -111,7 +112,7 @@ int main(int argc, char** argv) try {
   std::deque<uint32_t> live(stream.begin(), stream.begin() + static_cast<std::ptrdiff_t>(W));
   std::size_t next = W;
   auto t0 = Clock::now();
-  auto index = build({live.begin(), live.end()}, threads);
+  auto index = build({live.begin(), live.end()}, build_threads);
   double build_s = secs(t0, Clock::now());
 
   std::ofstream out(out_path, std::ios::app);
