@@ -1,0 +1,37 @@
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (portable AVX2) and unit tests
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DQUIVER_NATIVE=OFF
+          cmake --build build -j 4
+          ctest --test-dir build --output-on-failure
+      - name: Scalar fallback build
+        run: |
+          cmake -S . -B build-scalar -DCMAKE_BUILD_TYPE=Release -DQUIVER_PORTABLE_SCALAR=ON
+          cmake --build build-scalar -j 4 --target test_quiver
+          ./build-scalar/test_quiver
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python binding tests
+        run: |
+          pip install numpy pytest
+          QUIVER_LIB_DIR=build pytest -q tests/test_python.py
+      - name: Lint Python
+        run: pip install ruff && ruff check scripts python tests
+  windows-msvc:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and unit tests (MSVC)
+        run: |
+          cmake -S . -B build
+          cmake --build build --config Release -j 4
+          ctest --test-dir build -C Release --output-on-failure

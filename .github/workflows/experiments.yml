@@ -1,0 +1,68 @@
+# Full experiment grid. Every policy of a (dataset, regime) pair runs on the same runner so that
+# timings are comparable; manual trigger because it takes a few hours.
+name: experiments
+on:
+  workflow_dispatch:
+jobs:
+  churn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        dataset: [glove25, sift128, synth64]
+        regime: [random, window]
+        seed: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy h5py
+      - name: Build
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j 4 --target bench_churn
+      - name: Data
+        run: |
+          full=$(python -c "print({'glove25':'glove-25-angular','sift128':'sift-128-euclidean','synth64':'synth-64'}['${{ matrix.dataset }}'])")
+          python scripts/prep_data.py --out data --datasets $full
+      - name: Run
+        run: |
+          mkdir -p results
+          metric=$([ "${{ matrix.dataset }}" = glove25 ] && echo cosine || echo l2)
+          tag=${{ matrix.dataset }}-${{ matrix.regime }}-s${{ matrix.seed }}
+          lscpu > results/cpu-$tag.txt
+          for pol in tombstone avoid reuse consolidate rebuild; do
+            ./build/bench_churn --data data/${{ matrix.dataset }}-stream.fbin --dataset ${{ matrix.dataset }} \
+              --metric $metric --regime ${{ matrix.regime }} --policy $pol --seed ${{ matrix.seed }} \
+              --window 100000 --rounds 20 --frac 0.1 --threads 4 --maint-threads 1 \
+              --out results/churn-$tag.jsonl
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: churn-${{ matrix.dataset }}-${{ matrix.regime }}-s${{ matrix.seed }}
+          path: results/
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy h5py faiss-cpu hnswlib
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j 4 --target bench_static
+      - run: python scripts/prep_data.py --out data --datasets glove-25-angular,sift-128-euclidean
+      - name: Run
+        run: |
+          mkdir -p results && lscpu > results/cpu-static.txt
+          for ds in glove25:cosine sift128:l2; do
+            name=${ds%%:*}; metric=${ds##*:}
+            ./build/bench_static --base data/$name-base.fbin --queries data/$name-query.fbin --metric $metric \
+              --dataset $name --threads 4 --out results/static.jsonl
+            python scripts/baseline_static.py --base data/$name-base.fbin --queries data/$name-query.fbin \
+              --metric $metric --dataset $name --threads 4 --out results/static.jsonl
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: static
+          path: results/
